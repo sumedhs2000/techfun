@@ -10,12 +10,12 @@
 
 </head>
 <body>
-  We read often about how Anycast load balancing provides resiliency for a service deployed behind Load Balancers (LBs) across multi-region data centers, allowing it to remain accessible to clients worldwide via a public Virtual IP (VIP) address and a static DNS entry
-
-It works on account of the LB advertising a BGP route to the VIP assigned to it. The routing infrastructure in the internet just routes the client packet to the topologically nearer LB. Thus, even if one DC goes down, the other LB will take the traffic ensuring service uptime.
-
-Some time back, my team started owning a service for monitoring/alerting all Syslogs generated from network devices in a data center. We found that it was also advertising a VIP via exaBGP, this VIP was the address to which all network devices were forwarding syslogs and SNMP traps to.
-
+ <p> We read often about how Anycast load balancing provides resiliency for a service deployed behind Load Balancers (LBs) across multi-region data centers, allowing it to remain accessible to clients worldwide via a public Virtual IP (VIP) address and a static DNS entry
+</p>
+<p>It works on account of the LB advertising a BGP route to the VIP assigned to it. The routing infrastructure in the internet just routes the client packet to the topologically nearer LB. Thus, even if one DC goes down, the other LB will take the traffic ensuring service uptime.
+</p>
+<p>Some time back, my team started owning a service for monitoring/alerting all Syslogs generated from network devices in a data center. We found that it was also advertising a VIP via exaBGP, this VIP was the address to which all network devices were forwarding syslogs and SNMP traps to.
+</p>
 Below diagram illustrates the design at the time-
 
 Press enter or click to view image in full size
