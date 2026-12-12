@@ -3,60 +3,337 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Page Title | Your Name</title>
-  <!-- Open Graph tags for clean link previews on social media -->
-  <meta property="og:title" content="Page Title">
-  <meta property="og:description" content="A brief summary of this page.">
+  <title>Scaling Distributed Cache Layers — Engineering Blog</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --accent: #2563eb;
+      --border-color: #e5e7eb;
+      --code-bg: #1e293b;
+      --code-text: #f8fafc;
+      --inline-code-bg: #f3f4f6;
+      --callout-bg: #eff6ff;
+    }
 
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #0f172a;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --border-color: #1e293b;
+        --code-bg: #020617;
+        --code-text: #e2e8f0;
+        --inline-code-bg: #1e293b;
+        --callout-bg: #172554;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.7;
+      font-size: 18px;
+      padding: 2rem 1.25rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header & Metadata */
+    header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .category {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Article Typography */
+    article h2 {
+      font-size: 1.5rem;
+      margin: 2.25rem 0 0.75rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    article h3 {
+      font-size: 1.2rem;
+      margin: 1.75rem 0 0.5rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin-bottom: 1.25rem;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    ul, ol {
+      margin: 0 0 1.25rem 1.5rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Code Blocks & Inline Code */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background-color: var(--inline-code-bg);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+
+    pre {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      padding: 1.25rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      border: 1px solid var(--border-color);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Figures & Diagrams */
+    figure {
+      margin: 2rem 0;
+      text-align: center;
+    }
+
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    figcaption {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 0.6rem;
+    }
+
+    /* Callout Box */
+    .callout {
+      background-color: var(--callout-bg);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.25rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1.75rem 0;
+      font-size: 0.95rem;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.75rem 0;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      font-weight: 600;
+      background-color: var(--inline-code-bg);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  </style>
 </head>
 <body>
- <p> We read often about how Anycast load balancing provides resiliency for a service deployed behind Load Balancers (LBs) across multi-region data centers, allowing it to remain accessible to clients worldwide via a public Virtual IP (VIP) address and a static DNS entry
-</p>
-<p>It works on account of the LB advertising a BGP route to the VIP assigned to it. The routing infrastructure in the internet just routes the client packet to the topologically nearer LB. Thus, even if one DC goes down, the other LB will take the traffic ensuring service uptime.
-</p>
-<p>Some time back, my team started owning a service for monitoring/alerting all Syslogs generated from network devices in a data center. We found that it was also advertising a VIP via exaBGP, this VIP was the address to which all network devices were forwarding syslogs and SNMP traps to.
-</p>
-Below diagram illustrates the design at the time-
-<img src="images/anycast-1.jpg" width="600" height="390" alt="Diagram showing topologically nearer path being chosen">
 
-Press enter or click to view image in full size
+  <div class="container">
+    <header>
+      <div class="category">Distributed Systems</div>
+      <h1>Anycast Based Load Balancing,Lessons Learned</h1>
+      <div class="meta">
+        <span>By <strong>Sumedh Sawant</strong></span>
+        <span>&bull;</span>
+        <time datetime="2026-12-12">December 12, 2026</time>
+        <span>&bull;</span>
+        <span>6 min read</span>
+      </div>
+    </header>
 
-The anycast method was providing resiliency against AD (availability domains) failure.
+    <main>
+      <article>
+        <p>We read often about how Anycast load balancing provides resiliency for a service deployed behind Load Balancers (LBs) across multi-region data centers, allowing it to remain accessible to clients worldwide via a public Virtual IP (VIP) address and a static DNS entry</p>
 
-Let us analyze the problems in this setup.
+<p>It works on account of the LB advertising a BGP route to the VIP assigned to it. The routing infrastructure in the internet just routes the client packet to the topologically nearer LB. Thus, even if one DC goes down, the other LB will take the traffic ensuring service uptime.</p>
 
-For whatever reasons, there was no LB in front of the service instances. That made scaling the service tricky and limited.
-In the sense that, one could always scale up but that obviously had limits.
-Scaling out would now mean the newer service instances would have the same VIP which would make the ingress traffic a function of the effectiveness of BGP+ECMP to provide balanced distribution.
-These were technical debt items clearly.
+<p>Some time back, my team started owning a service for monitoring/alerting all Syslogs generated from network devices in a data center. We found that it was also advertising a VIP via exaBGP, this VIP was the address to which all network devices were forwarding syslogs and SNMP traps to.</p>
 
-So, we created a short and long term plan and began working on both parallelly.
+<p>Below diagram illustrates the design at the time-<p/>
 
-Short Term- Scale out to reduce pressure on the instances in all the ADs.
+<figure>
+          <img src="images/anycast-1.jpg" width="600" height="390" alt="Diagram showing topologically nearer path being chosen">
+          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
+        </figure>
 
-Long term- Introduce the LB and associated infrastructure to handle the backend instances (health checks, load tests etc)
+<p>The anycast method was providing resiliency against AD (availability domains) failure./p>
+<p>Let us analyze the problems in this setup.</p>
+<p>1.For whatever reasons, there was no LB in front of the service instances. That made scaling the service tricky and limited.</p>
+<p>2.In the sense that, one could always scale up but that obviously had limits.</p>
+<p>3.Scaling out would now mean the newer service instances would have the same VIP which would make the ingress traffic a function of the effectiveness of BGP+ECMP to provide balanced distribution.</p>
 
-Challenges in the short term plan-
+<p>These were technical debt items clearly.</p>
 
-The first win we got was we were able to remove a bottleneck due to the rsyslog misconfiguration that was slowing ingestion down. This has got nothing to do with the Anycast topic and I have another blog on it.
-Next one was what I referred to in point#3 above about the hotspot.
-This gave us an idea of how anycast based routing was working inside the data center and this is what I wanted to share.
+<p>So, we created a short and long term plan and began working on both parallelly.</p>
 
-The problem was in a region and within an AD, anycast would cause traffic hotspots. Meaning, if the service were scaled out with multiple instances expecting the traffic to get distributed evenly, it wouldn't. The load was heavily skewed some instances as shown in the figure below. This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
+<p>Short Term- Scale out to reduce pressure on the instances in all the ADs.</p>
+
+<p>Long term- Introduce the LB and associated infrastructure to handle the backend instances (health checks, load tests etc)</p>
+
+<p>Challenges in the short term plan-</p>
+
+<p>The first win we got was we were able to remove a bottleneck due to the rsyslog misconfiguration that was slowing ingestion down. This has got nothing to do with the Anycast topic and I have another blog on it.</p>
+<p>Next one was what I referred to in point#3 above about the hotspot.
+
+This gave us an idea of how anycast based routing was working inside the data center and this is what I wanted to share.</p>
+
+<p>The problem was in a region and within an AD, anycast would cause traffic hotspots. Meaning, if the service were scaled out with multiple instances expecting the traffic to get distributed evenly, it wouldn't. The load was heavily skewed some instances as shown in the figure below.</p>
+
+<div class="callout">
+          <strong>Key Takeaway:</strong> This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
+
+        </div>
+
+ <figure>
+          <img src="images/imbalance.jpg" width="500" height="390" alt="Diagram showing topologically nearer path being chosen">
+          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
+        </figure>
 
 
-Challenges in the long term plan-
+<h2>Final Design-</h2>
+<figure>
+          <img src="images/design-lb.jpg" width="750" height="380" alt="Diagram showing topologically nearer path being chosen">
+          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
+        </figure>
 
-This was UDP traffic, and some of the in-house Load Balancers we evaluated were more tuned to TCP traffic balancing , in that , they exhibited stickiness of the stream to a backend even if the backend went down. It would take a good 5 minutes for them to switch to the healthy backend and traffic wouldnt revert once the instance was healthy again. This would need work from the LB team to get it working for our use case.
+<p>We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.</p>
 
-Final Design-
+<p>While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.</p>
 
-Press enter or click to view image in full size
 
-We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.
+        <div class="callout">
+          <strong>Key Takeaway:</strong> Combining single-flight request collapsing at the application layer with jittered TTLs reduces database load spikes by over 90% during cold starts.
+        </div>
 
-While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.
+        <h2>1. The Cold Start Bottleneck</h2>
+        <p>Under normal operation, an in-memory store like Redis absorbs 99% of read traffic. When nodes start empty, the database suddenly receives 100x its normal query volume.</p>
 
-  
+        <figure>
+          <img src="images/architecture-diagram.png" alt="Diagram showing request coalescing between application servers and Redis">
+          <figcaption>Figure 1: Request coalescing prevents duplicate queries from reaching the database.</figcaption>
+        </figure>
+
+        <h2>2. Implementing Request Coalescing</h2>
+        <p>Instead of letting every worker thread query the database for the same missing key, use a mutex or <code>singleflight</code> group so only one thread fetches the data while others wait for the result:</p>
+
+<pre><code>func GetUserProfile(ctx context.Context, userID string) (*Profile, error) {
+    // 1. Check Redis first
+    if cached, err := redisClient.Get(ctx, userID); err == nil {
+        return cached, nil
+    }
+
+    // 2. Collapse concurrent misses for the same key
+    val, err, _ := requestGroup.Do(userID, func() (interface{}, error) {
+        profile, dbErr := db.FetchUser(ctx, userID)
+        if dbErr != nil {
+            return nil, dbErr
+        }
+        // Set with randomized TTL jitter
+        ttl := 5*time.Minute + time.Duration(rand.Intn(60))*time.Second
+        redisClient.Set(ctx, userID, profile, ttl)
+        return profile, nil
+    })
+
+    return val.(*Profile), err
+}</code></pre>
+
+             </article>
+    </main>
+
+    <footer>
+      <div>&copy; 2026 Your Name</div>
+      <div>
+        <a href="https://github.com">GitHub</a> &bull;
+        <a href="index.html">All Articles</a>
+      </div>
+    </footer>
+  </div>
+
 </body>
 </html>
