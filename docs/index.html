@@ -10,15 +10,51 @@
 
 </head>
 <body>
-  <header class="container">
-    <nav>
-      <ul><li><strong>Your Site</strong></li></ul>
-      <ul>
-        <li><a href="./index.html">Home</a></li>
-        <li><a href="./articles.html">Articles</a></li>
-      </ul>
-    </nav>
-  </header>
+  We read often about how Anycast load balancing provides resiliency for a service deployed behind Load Balancers (LBs) across multi-region data centers, allowing it to remain accessible to clients worldwide via a public Virtual IP (VIP) address and a static DNS entry
+
+It works on account of the LB advertising a BGP route to the VIP assigned to it. The routing infrastructure in the internet just routes the client packet to the topologically nearer LB. Thus, even if one DC goes down, the other LB will take the traffic ensuring service uptime.
+
+Some time back, my team started owning a service for monitoring/alerting all Syslogs generated from network devices in a data center. We found that it was also advertising a VIP via exaBGP, this VIP was the address to which all network devices were forwarding syslogs and SNMP traps to.
+
+Below diagram illustrates the design at the time-
+
+Press enter or click to view image in full size
+
+The anycast method was providing resiliency against AD (availability domains) failure.
+
+Let us analyze the problems in this setup.
+
+For whatever reasons, there was no LB in front of the service instances. That made scaling the service tricky and limited.
+In the sense that, one could always scale up but that obviously had limits.
+Scaling out would now mean the newer service instances would have the same VIP which would make the ingress traffic a function of the effectiveness of BGP+ECMP to provide balanced distribution.
+These were technical debt items clearly.
+
+So, we created a short and long term plan and began working on both parallelly.
+
+Short Term- Scale out to reduce pressure on the instances in all the ADs.
+
+Long term- Introduce the LB and associated infrastructure to handle the backend instances (health checks, load tests etc)
+
+Challenges in the short term plan-
+
+The first win we got was we were able to remove a bottleneck due to the rsyslog misconfiguration that was slowing ingestion down. This has got nothing to do with the Anycast topic and I have another blog on it.
+Next one was what I referred to in point#3 above about the hotspot.
+This gave us an idea of how anycast based routing was working inside the data center and this is what I wanted to share.
+
+The problem was in a region and within an AD, anycast would cause traffic hotspots. Meaning, if the service were scaled out with multiple instances expecting the traffic to get distributed evenly, it wouldn't. The load was heavily skewed some instances as shown in the figure below. This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
+
+
+Challenges in the long term plan-
+
+This was UDP traffic, and some of the in-house Load Balancers we evaluated were more tuned to TCP traffic balancing , in that , they exhibited stickiness of the stream to a backend even if the backend went down. It would take a good 5 minutes for them to switch to the healthy backend and traffic wouldnt revert once the instance was healthy again. This would need work from the LB team to get it working for our use case.
+
+Final Design-
+
+Press enter or click to view image in full size
+
+We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.
+
+While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.
 
   
 </body>
