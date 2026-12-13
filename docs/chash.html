@@ -1,1 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consistent Hashing in Device Telemetry</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --accent: #2563eb;
+      --border-color: #e5e7eb;
+      --code-bg: #1e293b;
+      --code-text: #f8fafc;
+      --inline-code-bg: #f3f4f6;
+      --callout-bg: #eff6ff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #0f172a;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --border-color: #1e293b;
+        --code-bg: #020617;
+        --code-text: #e2e8f0;
+        --inline-code-bg: #1e293b;
+        --callout-bg: #172554;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.7;
+      font-size: 18px;
+      padding: 2rem 1.25rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header & Metadata */
+    header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .category {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Article Typography */
+    article h2 {
+      font-size: 1.5rem;
+      margin: 2.25rem 0 0.75rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    article h3 {
+      font-size: 1.2rem;
+      margin: 1.75rem 0 0.5rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin-bottom: 1.25rem;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    ul, ol {
+      margin: 0 0 1.25rem 1.5rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Code Blocks & Inline Code */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background-color: var(--inline-code-bg);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+
+    pre {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      padding: 1.25rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      border: 1px solid var(--border-color);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Figures & Diagrams */
+    figure {
+      margin: 2rem 0;
+      text-align: center;
+    }
+
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    figcaption {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 0.6rem;
+    }
+
+    /* Callout Box */
+    .callout {
+      background-color: var(--callout-bg);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.25rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1.75rem 0;
+      font-size: 0.95rem;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.75rem 0;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      font-weight: 600;
+      background-color: var(--inline-code-bg);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="category">Distributed Systems</div>
+      <h1>Consistent Hashing applied to Device Telemetry</h1>
+      <div class="meta">
+        <span>By <strong>Sumedh Sawant</strong></span>
+        <span>&bull;</span>
+        <time datetime="2026-12-12">December 12, 2026</time>
+        <span>&bull;</span>
+        <span>2 min read</span>
+      </div>
+    </header>
+
+    <main>
+      <article>
+        <p>Consistent Hashing is a popular method of distributing entities across a number of buckets while also minimizing the number of entities that have to be redistributed when the number of buckets changes.</p>
+<p>
+  We come across literature where the concept has been applied to cache servers to which the keys get distributed. This article talks about its application to network telemetry collection in a data center or IT infrastructure environment.
+</p>
+<p>
+  A data center is a collection of network elements. There is need to collect telemetry data (metrics of various kinds) from each network element. Obviously, there will be many Collectors needed to collect data from hundreds of thousands of devices.
+</p>
+        <p>There are two requirements-</p>
+        <p>1. How does each collector know what device it should poll? (for this discussion, lets assume collection is via polling)</p>
+<p>2. What happens when a collector dies? How can we ensure continuous collection, HA in short?</p>
+        <p>Both the above goals are well served with consistent hashing. The collectors are considered buckets distributed on the consistent hash ring, and the target devices to be polled are the keys to be distributed amongst these collectors.</p>
+        
+<figure>
+          <img src="images/chash.jpg" width="600" height="390" alt="Diagram showing data center Topology">
+          <figcaption>Figure 1: Consistent Hashing used to allocate devices to each Collector instance</figcaption>
+        </figure>
+<p>The collectors are generally deployed in a cluster (eg.JGroups). The clustering library usually has hooks that can present each member information about all the members present in the cluster (called cluster view). It also has hooks that the application code can use to understand when the cluster membership changes because of a member getting disconnected or added.
+</p>
+
+<p>Given this information, the collectors can employ a consistent hash ring data structure to distribute the devices and arrive at each collector’s polling targets. JGroups works quite reliably upto 200 member cluster.</p>        
+<p>Advantages in Telemetry Collection use case-</p>
+
+<p>In telemetry collection, the collector’s job is to produce metrics as a continuous stream. The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up. At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. This in turn causes false alerts and wastes cycles of Operations teams. This can be avoided with use of consistent hashing.</p>
+   <a href="https://tom-e-white.com/2007/11/consistent-hashing.html">Link</a> is an excellent read. Very neat use of the tailMap method of the SortedTree to find the ‘next’ node.     
+        <div class="callout">
+          <strong>Key Takeaway:</strong> This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
+
+        </div>
+
+ <figure>
+          <img src="images/imbalance.jpg" width="500" height="390" alt="Diagram showing topologically nearer path being chosen">
+          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
+        </figure>
+
+
+<h2>Final Design-</h2>
+<figure>
+          <img src="images/design-lb.jpg" width="750" height="380" alt="Diagram showing topologically nearer path being chosen">
+          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
+        </figure>
+
+<p>We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.</p>
+
+<p>While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.</p>
+
+
+        <div class="callout">
+          <strong>Key Takeaway:</strong> Combining single-flight request collapsing at the application layer with jittered TTLs reduces database load spikes by over 90% during cold starts.
+        </div>
+
+        <h2>1. The Cold Start Bottleneck</h2>
+        <p>Under normal operation, an in-memory store like Redis absorbs 99% of read traffic. When nodes start empty, the database suddenly receives 100x its normal query volume.</p>
+
+        <figure>
+          <img src="images/architecture-diagram.png" alt="Diagram showing request coalescing between application servers and Redis">
+          <figcaption>Figure 1: Request coalescing prevents duplicate queries from reaching the database.</figcaption>
+        </figure>
+
+        <h2>2. Implementing Request Coalescing</h2>
+        <p>Instead of letting every worker thread query the database for the same missing key, use a mutex or <code>singleflight</code> group so only one thread fetches the data while others wait for the result:</p>
+
+
+             </article>
+    </main>
+
+    <footer>
+      <div>&copy; 2026 Sumedh</div>
+      <div>
+        <a href="https://github.com">GitHub</a> &bull;
+        <a href="index.html">All Articles</a>
+      </div>
+    </footer>
+  </div>
+
+</body>
+</html>
 
