@@ -251,13 +251,10 @@
 <p>Given this information, the collectors can employ a consistent hash ring data structure to distribute the devices and arrive at each collector’s polling targets. JGroups works quite reliably upto 200 member cluster.</p>        
 <h2>Advantages in Telemetry Collection use case-</h2>
 
-<p>In telemetry collection, the collector’s job is to produce metrics as a continuous stream. 
-  The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up.
-  At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. 
-  This in turn causes false alerts and wastes cycles of Operations teams.
-  This can be avoided with use of consistent hashing.</p>
+
        <div class="callout">
           <strong>Key Takeaway:</strong> 
+         In telemetry collection, the collector’s job is to produce metrics as a continuous stream.
            The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up.
   At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. 
   This in turn causes false alerts and wastes cycles of Operations teams.
