@@ -249,47 +249,30 @@
 </p>
 
 <p>Given this information, the collectors can employ a consistent hash ring data structure to distribute the devices and arrive at each collector’s polling targets. JGroups works quite reliably upto 200 member cluster.</p>        
-<p>Advantages in Telemetry Collection use case-</p>
+<h2>Advantages in Telemetry Collection use case-</h2>
 
-<p>In telemetry collection, the collector’s job is to produce metrics as a continuous stream. The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up. At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. This in turn causes false alerts and wastes cycles of Operations teams. This can be avoided with use of consistent hashing.</p>
-   <a href="https://tom-e-white.com/2007/11/consistent-hashing.html">Link</a> is an excellent read. Very neat use of the tailMap method of the SortedTree to find the ‘next’ node.     
-        <div class="callout">
-          <strong>Key Takeaway:</strong> This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
-
+<p>In telemetry collection, the collector’s job is to produce metrics as a continuous stream. 
+  The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up.
+  At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. 
+  This in turn causes false alerts and wastes cycles of Operations teams.
+  This can be avoided with use of consistent hashing.</p>
+       <div class="callout">
+          <strong>Key Takeaway:</strong> 
+           The primary advantage comes when patching activity is undertaken on the cluster and rolling upgrades cause servers or collectors in our example to go offline and come back up.
+  At such times, device assignments can jump from collector to collector causing spikes and valleys across metric streams. 
+  This in turn causes false alerts and wastes cycles of Operations teams.
+  This can be avoided with use of consistent hashing.
         </div>
-
- <figure>
-          <img src="images/imbalance.jpg" width="500" height="390" alt="Diagram showing topologically nearer path being chosen">
-          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
-        </figure>
+<p><a href="https://tom-e-white.com/2007/11/consistent-hashing.html">Link</a> is an excellent read. Very neat use of the tailMap method of the SortedTree to find the ‘next’ node.     
+    </p>
 
 
-<h2>Final Design-</h2>
-<figure>
-          <img src="images/design-lb.jpg" width="750" height="380" alt="Diagram showing topologically nearer path being chosen">
-          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
-        </figure>
 
-<p>We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.</p>
+        
 
-<p>While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.</p>
+        
 
-
-        <div class="callout">
-          <strong>Key Takeaway:</strong> Combining single-flight request collapsing at the application layer with jittered TTLs reduces database load spikes by over 90% during cold starts.
-        </div>
-
-        <h2>1. The Cold Start Bottleneck</h2>
-        <p>Under normal operation, an in-memory store like Redis absorbs 99% of read traffic. When nodes start empty, the database suddenly receives 100x its normal query volume.</p>
-
-        <figure>
-          <img src="images/architecture-diagram.png" alt="Diagram showing request coalescing between application servers and Redis">
-          <figcaption>Figure 1: Request coalescing prevents duplicate queries from reaching the database.</figcaption>
-        </figure>
-
-        <h2>2. Implementing Request Coalescing</h2>
-        <p>Instead of letting every worker thread query the database for the same missing key, use a mutex or <code>singleflight</code> group so only one thread fetches the data while others wait for the result:</p>
-
+        
 
              </article>
     </main>
