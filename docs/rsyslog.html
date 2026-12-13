@@ -217,7 +217,7 @@
   <div class="container">
     <header>
       <div class="category">Distributed Systems</div>
-      <h1>Anycast Based Load Balancing,Lessons Learned</h1>
+      <h1>Buffering and Batching to provide high throughput</h1>
       <div class="meta">
         <span>By <strong>Sumedh Sawant</strong></span>
         <span>&bull;</span>
@@ -236,92 +236,42 @@
 <p>For context, Syslogs are nothing but some information that a network device sends out about some event inside its processing elements.</p>
 <p>RSyslog is an open source module used to recieve and process syslogs. Our service was using rsyslog to recieve syslog messages on port 514 and forwarding them to another module for deeper processing as seen below.</p>
         <figure>
-          <img src="images/anycast-1.jpg" width="600" height="390" alt="Diagram showing topologically nearer path being chosen">
+          <img src="images/flow.jpg" width="600" height="250" alt="Diagram showing topologically nearer path being chosen">
           <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
         </figure>
-
-<p>The anycast method was providing resiliency against AD (availability domains) failure./p>
-<p>Let us analyze the problems in this setup.</p>
-<p>1.For whatever reasons, there was no LB in front of the service instances. That made scaling the service tricky and limited.</p>
-<p>2.In the sense that, one could always scale up but that obviously had limits.</p>
-<p>3.Scaling out would now mean the newer service instances would have the same VIP which would make the ingress traffic a function of the effectiveness of BGP+ECMP to provide balanced distribution.</p>
-
-<p>These were technical debt items clearly.</p>
-
-<p>So, we created a short and long term plan and began working on both parallelly.</p>
-
-<p>Short Term- Scale out to reduce pressure on the instances in all the ADs.</p>
-
-<p>Long term- Introduce the LB and associated infrastructure to handle the backend instances (health checks, load tests etc)</p>
-
-<p>Challenges in the short term plan-</p>
-
-<p>The first win we got was we were able to remove a bottleneck due to the rsyslog misconfiguration that was slowing ingestion down. This has got nothing to do with the Anycast topic and I have another blog on it.</p>
-<p>Next one was what I referred to in point#3 above about the hotspot.
-
-This gave us an idea of how anycast based routing was working inside the data center and this is what I wanted to share.</p>
-
-<p>The problem was in a region and within an AD, anycast would cause traffic hotspots. Meaning, if the service were scaled out with multiple instances expecting the traffic to get distributed evenly, it wouldn't. The load was heavily skewed some instances as shown in the figure below.</p>
-
-<div class="callout">
-          <strong>Key Takeaway:</strong> This means that when employing anycast based Load balancing, you cannot assume equal traffic distribution among multiple instances especially inside of a region.
-
-        </div>
-
- <figure>
-          <img src="images/imbalance.jpg" width="500" height="390" alt="Diagram showing topologically nearer path being chosen">
-          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
-        </figure>
-
-
-<h2>Final Design-</h2>
-<figure>
-          <img src="images/design-lb.jpg" width="750" height="380" alt="Diagram showing topologically nearer path being chosen">
-          <figcaption>Figure 1: Traffic within an AD is routed to the instance within that AD</figcaption>
-        </figure>
-
-<p>We chose the Linux Virtual Server (LVS) for our LB as an efficient in-house solution over Nginx or waiting for the LB partner team to give us a release with the required fixes for UDP traffic.</p>
-
-<p>While this was the north star, for the immediate term, we chose to increase our ingestion scale by separating out the rsyslog ingestion module as a separate container and keep the syslog processor logic in the existing container thus giving each one the ability to scale more. The receiver containers would serve as the backends for the LB in the final picture.</p>
-
-
-        <div class="callout">
-          <strong>Key Takeaway:</strong> Combining single-flight request collapsing at the application layer with jittered TTLs reduces database load spikes by over 90% during cold starts.
-        </div>
-
-        <h2>1. The Cold Start Bottleneck</h2>
-        <p>Under normal operation, an in-memory store like Redis absorbs 99% of read traffic. When nodes start empty, the database suddenly receives 100x its normal query volume.</p>
+        <p></p>
 
         <figure>
-          <img src="images/architecture-diagram.png" alt="Diagram showing request coalescing between application servers and Redis">
-          <figcaption>Figure 1: Request coalescing prevents duplicate queries from reaching the database.</figcaption>
+          <img src="images/action-1.jpg" width="290" height="230" alt="Diagram showing actions inside rsyslog module">
+          <figcaption>Figure 1: Diagram showing actions inside rsyslog module</figcaption>
+        </figure>
+<p>The way rsyslog works is -</p>
+
+<p>1. It takes input message, performs actions</p>
+<p>2. It moves onto the next message</p>
+<p>The problem was as the input stream increased, the store action to the disk became sluggish and it obviously affected the throughput since each message processing time increased.</p>
+<p>The simple solution was to break these 2 actions from being serial to parallel. And rsyslog provides that beautifully as explained by its author in the documentation in the form of ‘Action Queues’. Each action queue can be configured with its own threadpool as well. Just that when this service was deployed, the scale was innocuous and it masked the bad choice someone made in tying the actions serially.It was tech debt which we were now fixing.</p>
+<p>So, now the action sequence became-</p>
+<figure>
+          <img src="images/action-2.jpg" width="600" height="300" alt="Diagram showing actions inside rsyslog module">
+          <figcaption>Figure 1: Diagram showing actions inside rsyslog module</figcaption>
         </figure>
 
-        <h2>2. Implementing Request Coalescing</h2>
-        <p>Instead of letting every worker thread query the database for the same missing key, use a mutex or <code>singleflight</code> group so only one thread fetches the data while others wait for the result:</p>
+<p>This made the rsyslog module forward the message immediately and also copy the message to the buffer(queue) for the parallel action number 2 to act. The longish task of disk write didnt have an impact on the input pipeline to the processing service downstream. We were able to scale from ~350K/min to 2M/min on a 8vCPU instance.</p>
+<p>Buffer to enable asynchronous processing for fast throughput in short.</p>
+        <p>I realise this is a very popular pattern used by hyper scale services. In particular, I had come across a talk on Uber Kafka Pipeline where the presenter employed the same. See below-</p>
+     <figure>
+          <img src="images/uber-bufering.jpg" width="700" height="300" alt="Diagram showing actions inside rsyslog module">
+          <figcaption>Figure 1: Diagram showing actions inside rsyslog module</figcaption>
+        </figure>
 
-<pre><code>func GetUserProfile(ctx context.Context, userID string) (*Profile, error) {
-    // 1. Check Redis first
-    if cached, err := redisClient.Get(ctx, userID); err == nil {
-        return cached, nil
-    }
-
-    // 2. Collapse concurrent misses for the same key
-    val, err, _ := requestGroup.Do(userID, func() (interface{}, error) {
-        profile, dbErr := db.FetchUser(ctx, userID)
-        if dbErr != nil {
-            return nil, dbErr
-        }
-        // Set with randomized TTL jitter
-        ttl := 5*time.Minute + time.Duration(rand.Intn(60))*time.Second
-        redisClient.Set(ctx, userID, profile, ttl)
-        return profile, nil
-    })
-
-    return val.(*Profile), err
-}</code></pre>
-
-             </article>
+        <p>The application process originates high scale traffic for processing, it immediately ACKS the sender unblocking it and buffering for the next stage (arrows 3 and 4) where the same pattern repeats. This allows them to scale each block magnificently.</p>
+        <p>Hope this underlined the importance of nailing the basics like Buffering and Batching!</p>
+        <p>Sources-</p>
+        <a href="https://docs.rsyslog.com/doc/tutorials/high_database_rate.html?source=post_page-----34142270eccf------------------------------------------">Rsyslog Doc</a>
+        <p></p>
+        <a href="https://www.youtube.com/watch?v=K-fI2BeTLkk">Uber Presentation</a>
+                     </article>
     </main>
 
     <footer>
