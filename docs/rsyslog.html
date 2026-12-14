@@ -231,7 +231,7 @@
       <article>
         <p>Some time back, me and my team inherited an rsyslogd based Syslog service into our stack that would take syslog stream from all network devices in a Data Center and generate enriched alerts according to user-defined alert rules. Simple enough and it seemed to work just fine.</p>
 
-<p>As expected, with time the network scale grew, so did the ingress traffic and things broke. This post is to just share an Aha moment I had when my lead engineer pointed me to rsyslog documentation while explaining the simple fix to me. As engineers, we read and listen to other engineers talking about solutions to common problems and it always helps to hear about different manifestations of the same problem.</p>
+<p>As expected, with time the network scale grew and so did the ingress traffic. Unfortunately our throughput couldnt scale. This post is to just share an Aha moment I had when my lead engineer pointed me to rsyslog documentation while explaining the simple fix to me. As engineers, we read and listen to other engineers talking about solutions to common problems and it always helps to hear about different manifestations of the same problem.</p>
 <p>The point of interest here is the ingestion and processing that takes place in rsyslog.</p>
 <p>For context, Syslogs are nothing but some information that a network device sends out about some event inside its processing elements.</p>
 <p>RSyslog is an open source module used to recieve and process syslogs. Our service was using rsyslog to recieve syslog messages on port 514 and forwarding them to another module for deeper processing as seen below.</p>
